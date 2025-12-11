@@ -1,0 +1,355 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2580
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx566\tx1133\tx1700\tx2267\tx2834\tx3401\tx3968\tx4535\tx5102\tx5669\tx6236\tx6803\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 // --- 1. DATA AND CONFIGURATION (Raffle Mode) ---\
+\
+const SECONDARY_COLOR = "#F8E7D3"; // Champagne Gold/Cream for text on segments\
+\
+// Lighter Colors for Wheel Segments ONLY\
+const SEGMENT_LIGHT_RED = "#D9534F";\
+const SEGMENT_LIGHT_GREEN = "#5CB85C";\
+\
+// Master Prize List (Simplified Names)\
+const prizeDrawOrder = [\
+  // 10 x Tier 5 (5th Prize)\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+  \{ name: "5th Prize", tier: 5 \},\
+\
+  // 10 x Tier 4 (4th Prize)\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+  \{ name: "4th Prize", tier: 4 \},\
+\
+  // 3 x Tier 3 (3rd Prize)\
+  \{ name: "3rd Prize", tier: 3 \},\
+  \{ name: "3rd Prize", tier: 3 \},\
+  \{ name: "3rd Prize", tier: 3 \},\
+\
+  // 2 x Tier 2 (2nd Prize)\
+  \{ name: "2nd Prize", tier: 2 \},\
+  \{ name: "2nd Prize", tier: 2 \},\
+\
+  // 1 x Tier 1 (1st Prize)\
+  \{ name: "1st Prize", tier: 1 \}\
+];\
+\
+// Group the prizes by tier and calculate the total count for each tier\
+const prizeCounts = prizeDrawOrder.reduce((acc, prize) => \{\
+  acc[prize.tier] = (acc[prize.tier] || 0) + 1;\
+  return acc;\
+\}, \{\});\
+\
+// Initial Participant List (70 names - EDIT THIS ARRAY WITH YOUR REAL NAMES)\
+let participants = [\
+  "Alex Johnson",\
+  "Sarah Smith",\
+  "Michael Brown",\
+  "Jessica Lee",\
+  "Chris Davis",\
+  "Emily Chen",\
+  "P_07",\
+  "P_08",\
+  "P_09",\
+  "P_10",\
+  "P_11",\
+  "P_12",\
+  "P_13",\
+  "P_14",\
+  "P_15",\
+  "P_16",\
+  "P_17",\
+  "P_18",\
+  "P_19",\
+  "P_20",\
+  "P_21",\
+  "P_22",\
+  "P_23",\
+  "P_24",\
+  "P_25",\
+  "P_26",\
+  "P_27",\
+  "P_28",\
+  "P_29",\
+  "P_30",\
+  "P_31",\
+  "P_32",\
+  "P_33",\
+  "P_34",\
+  "P_35",\
+  "P_36",\
+  "P_37",\
+  "P_38",\
+  "P_39",\
+  "P_40",\
+  "P_41",\
+  "P_42",\
+  "P_43",\
+  "P_44",\
+  "P_45",\
+  "P_46",\
+  "P_47",\
+  "P_48",\
+  "P_49",\
+  "P_50",\
+  "P_51",\
+  "P_52",\
+  "P_53",\
+  "P_54",\
+  "P_55",\
+  "P_56",\
+  "P_57",\
+  "P_58",\
+  "P_59",\
+  "P_60",\
+  "P_61",\
+  "P_62",\
+  "P_63",\
+  "P_64",\
+  "P_65",\
+  "P_66",\
+  "P_67",\
+  "P_68",\
+  "P_69",\
+  "P_70"\
+];\
+\
+let prizesAwarded = 0;\
+let winners = [];\
+\
+// --- 2. DOM ELEMENTS AND CANVAS SETUP ---\
+\
+const canvas = document.getElementById("wheel-canvas");\
+const ctx = canvas.getContext("2d");\
+const wheelContainer = document.getElementById("wheel-container");\
+const spinButton = document.getElementById("spin-button");\
+const participantsCountEl = document.getElementById("participants-count");\
+const currentPrizeNameEl = document.getElementById("current-prize-name");\
+const prizesLeftEl = document.getElementById("prizes-left");\
+\
+const modal = document.getElementById("winner-modal");\
+const modalClose = document.getElementsByClassName("close-button")[0];\
+const modalWinnerNameEl = document.getElementById("modal-winner-name");\
+const modalPrizeNameEl = document.getElementById("modal-prize-name");\
+const modalPrizeTierEl = document.getElementById("modal-prize-tier");\
+\
+let totalSegments;\
+let segmentAngle;\
+let isSpinning = false;\
+\
+// --- 3. DRAWING THE WHEEL ---\
+\
+function drawSegment(index, startAngle) \{\
+  const participantName = participants[index];\
+  const endAngle = startAngle + segmentAngle;\
+  const center = canvas.width / 2;\
+  const radius = center;\
+\
+  // Alternate segment colors\
+  const color = index % 2 === 0 ? SEGMENT_LIGHT_RED : SEGMENT_LIGHT_GREEN;\
+\
+  ctx.beginPath();\
+  ctx.moveTo(center, center);\
+  ctx.arc(center, center, radius, toRadians(startAngle), toRadians(endAngle));\
+  ctx.closePath();\
+  ctx.fillStyle = color;\
+  ctx.fill();\
+\
+  ctx.save();\
+  ctx.translate(center, center);\
+  ctx.rotate(toRadians(startAngle + segmentAngle / 2));\
+\
+  ctx.textAlign = "right";\
+  ctx.fillStyle = SECONDARY_COLOR;\
+\
+  // Optimized Font Size\
+  ctx.font = "bold 10px Montserrat, sans-serif";\
+\
+  ctx.rotate(toRadians(90));\
+\
+  // Optimized Text Placement\
+  ctx.fillText(participantName, radius * 0.95, 0);\
+\
+  ctx.restore();\
+\}\
+\
+function drawWheel() \{\
+  totalSegments = participants.length;\
+  if (totalSegments === 0) \{\
+    ctx.clearRect(0, 0, canvas.width, canvas.height);\
+    return;\
+  \}\
+  segmentAngle = 360 / totalSegments;\
+\
+  let currentAngle = 0;\
+  for (let i = 0; i < totalSegments; i++) \{\
+    drawSegment(i, currentAngle);\
+    currentAngle += segmentAngle;\
+  \}\
+\}\
+\
+function toRadians(degrees) \{\
+  return degrees * (Math.PI / 180);\
+\}\
+\
+// --- 4. GAME LOGIC AND SEQUENTIAL DRAWING (Modified Status Calculation) ---\
+\
+function getNextPrizeTierCount(currentPrize) \{\
+  if (!currentPrize) return \{ drawn: 0, total: 0, tier: "N/A" \};\
+\
+  const currentTier = currentPrize.tier;\
+  const totalInTier = prizeCounts[currentTier];\
+\
+  // Count how many prizes of this tier have ALREADY been awarded\
+  let drawnInTier = 0;\
+  for (let i = 0; i < prizesAwarded; i++) \{\
+    if (prizeDrawOrder[i].tier === currentTier) \{\
+      drawnInTier++;\
+    \}\
+  \}\
+\
+  // The current draw number *within this tier* is drawnInTier + 1\
+  const drawNumber = drawnInTier + 1;\
+\
+  return \{ drawNumber, total: totalInTier, tier: currentTier \};\
+\}\
+\
+function updateStatusDisplay() \{\
+  const totalPrizes = prizeDrawOrder.length;\
+\
+  if (prizesAwarded >= totalPrizes) \{\
+    currentPrizeNameEl.textContent = "Draw Complete";\
+    prizesLeftEl.textContent = "All Prizes Awarded!";\
+    spinButton.textContent = "Draw Complete";\
+    spinButton.disabled = true;\
+  \} else \{\
+    const nextPrize = prizeDrawOrder[prizesAwarded];\
+    const tierCount = getNextPrizeTierCount(nextPrize);\
+\
+    // Use the simplified prize name (e.g., "5th Prize")\
+    currentPrizeNameEl.textContent = nextPrize.name;\
+\
+    // ********************************************\
+    // MODIFIED LINE: Removed "for Tier X"\
+    // ********************************************\
+    prizesLeftEl.textContent = `Draw $\{tierCount.drawNumber\} of $\{tierCount.total\}`;\
+\
+    spinButton.textContent = "Spin to Find Winner";\
+  \}\
+\
+  participantsCountEl.textContent = participants.length;\
+\
+  if (participants.length === 0 && prizesAwarded < totalPrizes) \{\
+    spinButton.textContent = "No Participants Left";\
+    spinButton.disabled = true;\
+  \}\
+\}\
+\
+function selectWinnerIndex() \{\
+  return Math.floor(Math.random() * participants.length);\
+\}\
+\
+// --- 5. SPINNING MECHANISM ---\
+\
+function spin() \{\
+  const totalPrizes = prizeDrawOrder.length;\
+  if (isSpinning || prizesAwarded >= totalPrizes || participants.length === 0) \{\
+    updateStatusDisplay();\
+    return;\
+  \}\
+\
+  isSpinning = true;\
+  spinButton.disabled = true;\
+  spinButton.textContent = "Spinning...";\
+\
+  const winningSegmentIndex = selectWinnerIndex();\
+  const winnerName = participants[winningSegmentIndex];\
+  const prize = prizeDrawOrder[prizesAwarded];\
+\
+  const baseRotation = 360 * 15;\
+\
+  const currentSegmentAngle = 360 / participants.length;\
+\
+  const segmentStartAngle = winningSegmentIndex * currentSegmentAngle;\
+  const segmentCenterOffset = currentSegmentAngle / 2;\
+\
+  let finalAngle = 360 - (segmentStartAngle + segmentCenterOffset);\
+\
+  const totalRotation = baseRotation + finalAngle;\
+\
+  wheelContainer.style.transform = `rotate($\{totalRotation\}deg)`;\
+\
+  wheelContainer.addEventListener(\
+    "transitionend",\
+    function transitionEndHandler() \{\
+      // Remove winner, store data, and increment draw counter\
+      participants.splice(winningSegmentIndex, 1);\
+\
+      winners.push(\{\
+        name: winnerName,\
+        prize: prize.name,\
+        tier: prize.tier\
+      \});\
+      prizesAwarded++;\
+\
+      drawWheel();\
+      wheelContainer.style.transform = "rotate(0deg)";\
+\
+      isSpinning = false;\
+      updateStatusDisplay();\
+      spinButton.disabled = false;\
+\
+      showWinnerModal(winnerName, prize.name, prize.tier);\
+\
+      wheelContainer.removeEventListener("transitionend", transitionEndHandler);\
+    \}\
+  );\
+\}\
+\
+// --- 6. MODAL FUNCTIONS ---\
+\
+function showWinnerModal(winner, prizeName, tier) \{\
+  modalWinnerNameEl.textContent = winner;\
+  // prizeName is the simplified name (e.g., "5th Prize")\
+  modalPrizeNameEl.textContent = prizeName;\
+  modalPrizeTierEl.textContent = `Prize Tier $\{tier\} Winner!`;\
+  modal.style.display = "block";\
+\}\
+\
+modalClose.onclick = function () \{\
+  modal.style.display = "none";\
+\};\
+\
+window.onclick = function (event) \{\
+  if (event.target == modal) \{\
+    modal.style.display = "none";\
+  \}\
+\};\
+\
+// --- 7. INITIALIZATION ---\
+\
+document.addEventListener("DOMContentLoaded", () => \{\
+  drawWheel();\
+  updateStatusDisplay();\
+  spinButton.addEventListener("click", spin);\
+  wheelContainer.style.transform = "rotate(0deg)";\
+\});\
+}
